@@ -680,33 +680,45 @@ function validateCIN(identifier) {
     // ---------- Incorporation year ----------
 
     if (yearString !== null) {
+
         const currentYear = new Date().getFullYear();
 
-        if (!/^[0-9]{4}$/.test(yearString)) {
+        if (!isDigits(yearString)) {
+
             result.errors.push(
                 `Invalid incorporation year "${yearString}". Characters 9-12 must contain four digits.`
             );
-        } else {
-            const year = Number(yearString);
-            result.year = year;
 
-            const format = `The year "${yearString}" follows the required four-digit format.`;
-            const earliest = `The earliest incorporation year observed in the MCA records examined was ${EARLIEST_RECORDED_YEAR}.`;
-            const check = "Please verify this year against official MCA records.";
+        } else {
+
+            const year = Number(yearString);
 
             if (year < MIN_YEAR) {
-                result.warnings.push(
-                    `${format} However, India introduced its first law for registering joint-stock companies in ${MIN_YEAR}. ${earliest} ${check}`
+
+                result.errors.push(
+                    `Invalid incorporation year "${yearString}". This checker uses ${MIN_YEAR} as its lower limit because India introduced its first legislation governing registered joint-stock companies that year.`
                 );
-            } else if (year < EARLIEST_RECORDED_YEAR) {
-                result.warnings.push(`${format} ${earliest} ${check}`);
+
             } else if (year > currentYear) {
-                result.warnings.push(
-                    `${format} However, it is later than the current year (${currentYear}). ${check}`
+
+                result.errors.push(
+                    `Invalid incorporation year "${yearString}". It cannot be later than ${currentYear}.`
                 );
+
+            } else {
+
+                result.year = year;
+
+                if (year < EARLIEST_RECORDED_YEAR) {
+
+                    result.warnings.push(
+                        `Unusually early incorporation year. The earliest incorporation year found in the MCA records examined was ${EARLIEST_RECORDED_YEAR}.`
+                    );
+                }
             }
         }
     }
+
 
     // ---------- Company type ----------
 

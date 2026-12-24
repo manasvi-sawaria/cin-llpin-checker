@@ -247,17 +247,17 @@ const currentYear = new Date().getFullYear();
 // Year, expected validity, expected warning
 
 const yearTests = [
-    ["0000", true, true],
-    ["0001", true, true],
-    ["1200", true, true],
-    ["1849", true, true],
+    ["0000", false, false],
+    ["0001", false, false],
+    ["1200", false, false],
+    ["1849", false, false],
     ["1850", true, true],
     ["1856", true, true],
     ["1857", true, false],
     ["1973", true, false],
     [String(currentYear), true, false],
-    [String(currentYear + 1), true, true],
-    ["9999", true, true]
+    [String(currentYear + 1), false, false],
+    ["9999", false, false]
 ];
 
 for (const [year, valid, warning] of yearTests) {
@@ -372,12 +372,11 @@ test("Report multiple independent CIN errors", function () {
     assert.equal(result.type, "CIN");
     assert.equal(result.isValid, false);
 
-    assert.match(result.warnings.join(" "), /2099.*later than the current year/);
-
     const fields = [
         "listing status",
         "industry code",
         "state code",
+        "incorporation year",
         "company type",
         "registration number"
     ];
