@@ -28,7 +28,7 @@ The analysis helped identify 47 state and jurisdiction codes, 13 company type co
 
 I kept warnings separate from validity to avoid rejecting potentially genuine historical identifiers. Unrecognised codes trigger a warning recommending verification against official MCA records.
 
-I chose 1850 as the minimum incorporation year because India introduced its first law for registering joint-stock companies that year. The earliest year observed in the dataset was 1857. Since missing records do not necessarily mean that a company never existed, years from 1850 to 1856 receive a warning. This is a research-based decision, not an official MCA rule.
+The incorporation year must contain four digits. India introduced its first law for registering joint-stock companies in 1850. The earliest incorporation year observed in the MCA records examined was 1857. The checker flags years before 1857 and future years with a warning while accepting the four-digit format. For years before 1850, it also explains the historical context. These warnings reflect my research and are not official MCA rules.
 
 I chose Excel over CSV after finding that Excel automatically removed leading zeros from numerical codes when opening CSV files.
 
