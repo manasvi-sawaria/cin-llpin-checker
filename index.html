@@ -113,7 +113,7 @@
             <textarea
                 id="identifier-input"
                 rows="6"
-                placeholder="L17110MH1973PLC019786&#10;AAA-1234"
+                placeholder="CIN format (21 characters)&#10;L17110MH1973PLC019786&#10;&#10;LLPIN format (8 characters)&#10;AAA-1234"
                 aria-describedby="input-description"
                 spellcheck="false"
                 autocapitalize="characters"
@@ -289,6 +289,50 @@
 
         </section>
 
+
+        <section class="faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Frequently asked questions</h2>
+
+            <div class="faq-card">
+                <details>
+                    <summary>What’s the difference between a CIN and an LLPIN?</summary>
+                    <p>A Corporate Identity Number (CIN) identifies an Indian company.
+                        A Limited Liability Partnership Identification Number (LLPIN)
+                        identifies a limited liability partnership.</p>
+                </details>
+
+                <details>
+                    <summary>What are the correct formats?</summary>
+                    <p>A CIN has 21 characters. For example, <code>L17110MH1973PLC019786</code>
+                        contains a listing code, five industry digits, a two-letter state or
+                        jurisdiction code, a four-digit incorporation year, a three-letter
+                        company type and a six-digit registration number.</p>
+                    <p>An LLPIN has eight characters. Use three English letters, a hyphen
+                        and four digits, as in <code>AAA-1234</code>.</p>
+                </details>
+
+                <details>
+                    <summary>Does “Valid format” confirm registration with MCA?</summary>
+                    <p>No. It means the identifier passed this checker’s format and
+                        plausibility checks. To confirm registration or current status,
+                        check the master data on the Ministry of Corporate Affairs (MCA) portal.</p>
+                </details>
+
+                <details>
+                    <summary>What does a warning mean?</summary>
+                    <p>A warning flags an unusual value or a code whose meaning we
+                        couldn’t confirm. A warning alone doesn’t make the format invalid.
+                        Check the original identifier or verify it with MCA.</p>
+                </details>
+
+                <details>
+                    <summary>Is my data stored or shared?</summary>
+                    <p>The checker processes your entries in your browser. It doesn’t upload
+                        them or save them between sessions. If you export results, the
+                        downloaded Excel file contains your data.</p>
+                </details>
+            </div>
+        </section>
 
         <!-- Validation scope -->
 

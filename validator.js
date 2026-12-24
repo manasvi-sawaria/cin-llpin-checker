@@ -272,10 +272,56 @@ function createResult(type, entity) {
 // 8. CHECK FOR INVALID CHARACTERS
 // ==================================================
 
+const POSITION_LIMIT = 10;
+
+function formatPositions(items, total) {
+    const remaining = total - items.length;
+    let text = items.join(", ");
+
+    if (remaining > 0) {
+        text += " (and " + remaining + " more)";
+    }
+
+    return text;
+}
+
+// Keep position and length calculations consistent for non-BMP characters.
+function characterCount(value) {
+    let length = 0;
+    for (const character of value) {
+        length++;
+    }
+    return length;
+}
+
+function previewText(value) {
+    let text = "";
+    let length = 0;
+
+    for (const character of value) {
+        length++;
+        if (length <= 100) {
+            text += character;
+        }
+    }
+
+    return { text, length, shortened: length > 100 };
+}
+
+function errorValue(value) {
+    const preview = previewText(value);
+    if (preview.shortened) {
+        return preview.text + "… (" + preview.length + " characters)";
+    }
+    return value;
+}
+
 function checkInvalidCharacters(identifier, type, result) {
 
     const spacePositions = [];
     const invalidCharacters = [];
+    let spaceCount = 0;
+    let invalidCount = 0;
 
     // Use the character positions in the trimmed input,
     // before removing any internal formatting mistakes.
@@ -300,13 +346,17 @@ function checkInvalidCharacters(identifier, type, result) {
 
         if (/\s/.test(character)) {
 
-            spacePositions.push(position);
+            spaceCount++;
+            if (spaceCount <= POSITION_LIMIT) {
+                spacePositions.push(position);
+            }
 
         } else {
 
-            invalidCharacters.push(
-                `"${character}" at position ${position}`
-            );
+            invalidCount++;
+            if (invalidCount <= POSITION_LIMIT) {
+                invalidCharacters.push(`"${character}" at position ${position}`);
+            }
         }
     }
 
@@ -316,7 +366,7 @@ function checkInvalidCharacters(identifier, type, result) {
     if (spacePositions.length > 0) {
 
         result.errors.push(
-            `Unexpected whitespace at position(s) ${spacePositions.join(", ")}.`
+            `Unexpected whitespace at position(s) ${formatPositions(spacePositions, spaceCount)}.`
         );
     }
 
@@ -326,7 +376,7 @@ function checkInvalidCharacters(identifier, type, result) {
     if (invalidCharacters.length > 0) {
 
         result.errors.push(
-            `Invalid character(s): ${invalidCharacters.join(", ")}.`
+            `Invalid character(s): ${formatPositions(invalidCharacters, invalidCount)}.`
         );
     }
 }
@@ -410,7 +460,7 @@ function validateCIN(identifier) {
 
     const result = createResult("CIN", "Company");
 
-    const length = Array.from(identifier).length;
+    const length = characterCount(identifier);
 
 
     // ---------- Overall length ----------
@@ -736,7 +786,7 @@ function validateLLPIN(identifier) {
 
     const result = createResult("LLPIN", "LLP");
 
-    const length = Array.from(identifier).length;
+    const length = characterCount(identifier);
 
 
     // ---------- Overall length ----------
@@ -757,13 +807,17 @@ function validateLLPIN(identifier) {
     // ---------- Locate hyphens ----------
 
     const hyphenPositions = [];
+    let hyphenCount = 0;
 
     const characters = Array.from(identifier);
 
     for (let i = 0; i < characters.length; i++) {
 
         if (characters[i] === "-") {
-            hyphenPositions.push(i + 1);
+            hyphenCount++;
+            if (hyphenCount <= POSITION_LIMIT) {
+                hyphenPositions.push(i + 1);
+            }
         }
     }
 
@@ -779,7 +833,7 @@ function validateLLPIN(identifier) {
 
     // ---------- Exactly one hyphen ----------
 
-    if (hyphenPositions.length === 1) {
+    if (hyphenCount === 1) {
 
         const parts = compact.split("-");
 
@@ -796,10 +850,10 @@ function validateLLPIN(identifier) {
 
     // ---------- Multiple hyphens ----------
 
-    } else if (hyphenPositions.length > 1) {
+    } else if (hyphenCount > 1) {
 
         result.errors.push(
-            `Expected exactly one hyphen. Found ${hyphenPositions.length} at positions ${hyphenPositions.join(", ")}.`
+            `Expected exactly one hyphen. Found ${hyphenCount} at positions ${formatPositions(hyphenPositions, hyphenCount)}.`
         );
 
         // Consecutive hyphens can provide a recognizable boundary.
@@ -874,34 +928,37 @@ function validateLLPIN(identifier) {
 
     // ---------- Alphabetic portion ----------
 
-    if (letters.length !== 3) {
+    const letterCount = characterCount(letters);
+    const digitCount = characterCount(digits);
+
+    if (letterCount !== 3) {
 
         result.errors.push(
-            `Expected three letters before the hyphen. Received ${letters.length} characters.`
+            `Expected three letters before the hyphen. Received ${letterCount} characters.`
         );
     }
 
-    if (letters.length > 0 && !isLetters(letters)) {
+    if (letterCount > 0 && !isLetters(letters)) {
 
         result.errors.push(
-            `Invalid alphabetic portion "${letters}". Only English letters are allowed before the hyphen.`
+            `Invalid alphabetic portion "${errorValue(letters)}". Only English letters are allowed before the hyphen.`
         );
     }
 
 
     // ---------- Numeric portion ----------
 
-    if (digits.length !== 4) {
+    if (digitCount !== 4) {
 
         result.errors.push(
-            `Expected four digits after the hyphen. Received ${digits.length} characters.`
+            `Expected four digits after the hyphen. Received ${digitCount} characters.`
         );
     }
 
-    if (digits.length > 0 && !isDigits(digits)) {
+    if (digitCount > 0 && !isDigits(digits)) {
 
         result.errors.push(
-            `Invalid numeric portion "${digits}". Only digits are allowed after the hyphen.`
+            `Invalid numeric portion "${errorValue(digits)}". Only digits are allowed after the hyphen.`
         );
     }
 
@@ -913,8 +970,8 @@ function validateLLPIN(identifier) {
 
     if (
         result.errors.length > 0 &&
-        letters.length === 3 &&
-        digits.length === 4 &&
+        letterCount === 3 &&
+        digitCount === 4 &&
         isLetters(letters) &&
         isDigits(digits)
     ) {

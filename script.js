@@ -525,7 +525,8 @@ function createResultRow(result) {
 
     identifier.className = "identifier";
 
-    identifier.textContent = result.originalInput;
+    const preview = previewText(result.originalInput);
+    identifier.textContent = preview.text + (preview.shortened ? "…" : "");
 
     identity.appendChild(lineNumber);
     identity.appendChild(identifier);
@@ -564,6 +565,23 @@ function createResultRow(result) {
 
     content.className = "result-content";
 
+
+    const notes = [];
+
+    if (!result.isValid && (result.type === "CIN" || result.type === "LLPIN")) {
+        notes.push("Likely " + result.type);
+    }
+
+    if (preview.shortened) {
+        notes.push("Showing first 100 of " + preview.length + " characters");
+    }
+
+    if (notes.length > 0) {
+        const note = document.createElement("p");
+        note.className = "result-note";
+        note.textContent = notes.join(" · ");
+        content.appendChild(note);
+    }
 
     // ---------- Decoded details or errors ----------
 
@@ -742,6 +760,29 @@ function renderNextPage() {
 // 16. EXPORT RESULTS AS AN EXCEL FILE
 // ==================================================
 
+function prepareExcelValue(value) {
+    const limit = 32767;
+
+    // Preserve non-string values and text within Excel's limit.
+    if (typeof value !== "string" || value.length <= limit) {
+        return value;
+    }
+
+    const originalLength = characterCount(value);
+
+    const notice = `[Truncated: ${originalLength} characters] `;
+
+    // Reserve space for the notice and trailing ellipsis.
+    let end = limit - notice.length - 1;
+
+    // Avoid splitting a Unicode surrogate pair.
+    if (/[\uD800-\uDBFF]/.test(value[end - 1])) {
+        end--;
+    }
+
+    return notice + value.slice(0, end) + "…";
+}
+
 function exportExcel() {
 
     if (filteredResults.length === 0) {
@@ -819,7 +860,7 @@ function exportExcel() {
                 result.duplicateOf ?? ""
             ];
 
-            rows.push(row);
+            rows.push(row.map(prepareExcelValue));
         }
 
 

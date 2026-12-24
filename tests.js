@@ -1,6 +1,6 @@
-// ==================================================
+
 // LOAD DATA AND VALIDATOR
-// ==================================================
+
 
 const fs = require("fs");
 const path = require("path");
@@ -24,9 +24,9 @@ const {
 } = context;
 
 
-// ==================================================
+
 // SIMPLE TEST RUNNER
-// ==================================================
+
 
 let passed = 0;
 let failed = 0;
@@ -43,9 +43,8 @@ function test(name, check) {
 }
 
 
-// ==================================================
+
 // 1. PATTERN GENERATION
-// ==================================================
 
 const patternTests = [
     ["L17110MH1973PLC019786", "LDDDDDLLDDDDLLLDDDDDD"],
@@ -63,9 +62,8 @@ for (const [input, expected] of patternTests) {
 }
 
 
-// ==================================================
 // 2. LEVENSHTEIN DISTANCE
-// ==================================================
+
 
 const distanceTests = [
     ["LLLDDDD", "LLLDDDD", 0],
@@ -86,9 +84,8 @@ for (const [first, second, expected] of distanceTests) {
 }
 
 
-// ==================================================
 // 3. IDENTIFICATION AND DISTANCE THRESHOLDS
-// ==================================================
+
 
 const identificationTests = [
     ["L17110MH1973PLC019786", "CIN"],
@@ -125,9 +122,8 @@ for (const [input, expected] of identificationTests) {
 }
 
 
-// ==================================================
 // 4. VALID CINs AND REAL MCA EXAMPLES
-// ==================================================
+
 
 // Input, expected state, year, company type and listing status
 
@@ -190,10 +186,8 @@ test("Accept historical industry code 00000", function () {
     assert.equal(result.industryCode, "00000");
 });
 
-
-// ==================================================
 // 5. VALIDATION ERRORS
-// ==================================================
+
 
 // Input and expected words in the error message
 
@@ -247,9 +241,9 @@ for (const [input, expectedError] of errorTests) {
 }
 
 
-// ==================================================
+
 // 6. INCORPORATION YEAR BOUNDARIES
-// ==================================================
+
 
 const currentYear = new Date().getFullYear();
 
@@ -337,9 +331,8 @@ test("Errors and warnings can coexist", function () {
 });
 
 
-// ==================================================
 // 8. SHIFTED COMPONENTS AND MULTIPLE ERRORS
-// ==================================================
+
 
 test("Missing industry digit", function () {
 
@@ -420,9 +413,8 @@ test("Report multiple independent LLPIN errors", function () {
 });
 
 
-// ==================================================
 // 9. LLPIN VALIDATION AND CORRECTIONS
-// ==================================================
+
 
 const validLLPINs = [
     "AAA-0001",
@@ -556,9 +548,54 @@ test("Multiple warnings count as one affected identifier", function () {
 });
 
 
-// ==================================================
+// Long input and Unicode regression checks
+
+for (const input of ["AA😀-1234", "AAA-12😀4"]) {
+    test("Count Unicode characters consistently in " + input, function () {
+        const result = validateIdentifier(input);
+        assert.equal(result.isValid, false);
+        assert.equal(result.errors.length, 2);
+        assert.ok(result.errors[0].includes("😀"));
+        assert.ok(result.errors[1].includes("portion"));
+    });
+}
+
+for (const separator of ["!", " ", "-"]) {
+    test("Limit repeated positions for " + JSON.stringify(separator), function () {
+        const input = "AAA" + separator.repeat(2000) + "1234";
+        const result = validateIdentifier(input);
+        const errors = result.errors.join(" ");
+        assert.equal(result.isValid, false);
+        assert.equal(result.originalInput, input);
+        assert.ok(errors.includes("1990 more"));
+        assert.ok(errors.length < 600);
+        assert.equal(result.suggestion, "AAA-1234");
+    });
+}
+
+test("Keep long invalid portions concise", function () {
+    const result = validateIdentifier("AAA-" + "!".repeat(2000) + "1234");
+    assert.equal(result.isValid, false);
+    assert.ok(result.errors.join(" ").length < 800);
+});
+
+for (const size of [100, 101]) {
+    test("Preview at " + size + " Unicode characters", function () {
+        const input = "A".repeat(99) + "😀" + "B".repeat(size - 100);
+        const preview = context.previewText(input);
+        assert.equal(preview.length, size);
+        assert.equal(preview.shortened, size > 100);
+        assert.equal(preview.text, "A".repeat(99) + "😀");
+    });
+}
+
+test("Matching previews do not cause false duplicates", function () {
+    const prefix = "A".repeat(100);
+    const output = validateList(prefix + "1\n" + prefix + "2");
+    assert.equal(output.summary.duplicates, 0);
+});
+
 // FINAL TEST SUMMARY
-// ==================================================
 
 const total = passed + failed;
 
